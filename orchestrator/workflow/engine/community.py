@@ -132,9 +132,11 @@ def _sweep_community_contribution_prs(
     community contributions, so they never earn the label or ping. So are an
     issue's own PRs: the token's own account's, and any standing on this
     repository's orchestrator-owned branches.
+
+    `COMMUNITY_PR_SWEEP=off` turns the whole sweep off.
     """
     allowed = config.ALLOWED_ISSUE_AUTHORS
-    if not allowed:
+    if not allowed or not config.COMMUNITY_PR_SWEEP:
         return
     allowed_lower = {github_handle.lower() for github_handle in allowed}
     try:
