@@ -5815,7 +5815,8 @@ workflow/                   publishes labels, transition guards, and the lazy pe
                             park's own guarded commit, prepared before its notice (`review_writes.parks_the_return`),
                             and so, behind the timeout and ahead of any VERDICT parse, does a Codex reviewer whose
                             last turn failed on the account's usage limit (`reviewer_usage_limit`, read off its
-                            JSONL stream by `provider_failures.codex_usage_limit_failure`), its notice naming the
+                            JSONL stream by `provider_failures.codex_usage_limit_failure`, or an Antigravity
+                            reviewer whose failure record names the exhausted account quota), its notice naming the
                             limit, the provider's reset, and the trusted `/orchestrator continue` that retries it,
                             and an approval or a change request goes to `review_disposition.py`, which
                             records that return over its own last reading; the reviewer's usage is no part of either

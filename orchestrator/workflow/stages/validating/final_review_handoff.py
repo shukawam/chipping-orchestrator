@@ -62,7 +62,8 @@ def hands_to_final_review(
     held = _handoff._Held.of_the_approval(state, run).verdict
     if held is None:
         return False
-    _verdicts.drops_the_verdict(state, only=held)
+    if not _verdicts.drops_the_verdict(state, only=held):
+        return False
     state.set(_final_review.PRIMARY_APPROVED_SUBJECT, run.subject.recorded())
     if not _review_writes.lands(gh, issue, state, HANDOFF):
         return False

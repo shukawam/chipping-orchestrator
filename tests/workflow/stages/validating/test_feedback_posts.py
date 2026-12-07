@@ -108,9 +108,6 @@ class ShownPostTest(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ReviewerNameTest(unittest.TestCase):
     def test_post_names_given_reviewer(self) -> None:
@@ -126,3 +123,7 @@ class ReviewerNameTest(unittest.TestCase):
         state = PinnedState(state_data={"review_agent": "agy --model gemini-4-neon-high"})
         words = _feedback_posts.posted(0, "Fix typo", state=state)
         self.assertTrue(words.startswith(":eyes: agy review (round 1/"))
+
+
+if __name__ == "__main__":
+    unittest.main()

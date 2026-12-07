@@ -2429,7 +2429,8 @@ The keys that matter for the state machine fall into a few groups:
   what hands the reply to a fresh reviewer rather than to the developer, and what the drift check stands down for
   (see the **Returned reviewer verdict** bullet below). `reviewer_usage_limit` is the reviewer-side reason for a
   reviewer its provider's usage limit stopped -- additive, and set in the park's own guarded commit for a Codex
-  reviewer whose last turn failed on the account's usage limit, read off the run's JSONL stream ahead of any VERDICT
+  reviewer whose last turn failed on the account's usage limit, or an Antigravity reviewer whose failure record names
+  the exhausted account quota, read off the run's JSONL stream or failure record ahead of any VERDICT
   parse, so that stop never reads as the `reviewer_failed` crash its empty final message resembles. It never
   retries itself, because another poll is no evidence the quota reset, so it is outside
   `_VALIDATING_TRANSIENT_PARK_REASONS`; it is among `_REVIEWER_SIDE_PARK_REASONS`, so the drift check stands down

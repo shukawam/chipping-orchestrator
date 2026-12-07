@@ -779,7 +779,8 @@ restart kept is finished by the dispatcher's recovery with no developer or revie
 request retired with the report's handoff. `MAX_REVIEW_ROUNDS`
 parks with the `/orchestrator add-review-rounds N` escape hatch. No reviewer spawns while a developer report this
 issue recorded is still owed to the pull request. A reviewer that times out or crashes parks for the next quiet tick
-to retry. A Codex reviewer whose last turn failed on the account's usage limit is recognized ahead of any VERDICT
+to retry. A Codex reviewer whose last turn failed on the account's usage limit, or an Antigravity reviewer whose
+failure record names the exhausted account quota, is recognized ahead of any VERDICT
 parse and parks `reviewer_usage_limit` with the round, pull request, and worktree kept; its notice names the limit and
 the reset the provider gave, and only a trusted `/orchestrator continue` buys the fresh reviewer that answers it.
 

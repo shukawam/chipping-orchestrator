@@ -154,6 +154,10 @@ class FinalReviewJourneyTest(unittest.TestCase, _TwoStageTicks):
                 self.assertEqual(_launched(failed), [AGY])
                 self.assertEqual(self._pinned()[PARK_REASON], reason)
                 self.assertEqual(self._pinned()[PRIMARY], recorded)
+                if reason == "reviewer_usage_limit":
+                    latest = self.github.posted_comments[-1][1]
+                    self.assertIn("reviewer (agy)", latest)
+                    self.assertIn("Antigravity account quota", latest)
                 self.assertFalse(self._documenting())
 
     def test_final_no_verdict_never_reaches_the_arc(self):
@@ -207,13 +211,29 @@ class FinalReviewRecoveryTest(unittest.TestCase, _TwoStageTicks):
             first = self._approve()
         self.assertEqual(_launched(first), [CODEX])
         self.assertNotIn(PRIMARY, self._pinned())
-        waiting = _verdicts.read_returned_verdict(PinnedState(state_data=self._pinned()))
-        self.assertEqual(waiting.verdict, _verdicts.APPROVED)
+        self._assert_approval_waits()
         # The verdict left waiting is only finished: no reviewer is launched.
         finished = self._approve()
         self.assertEqual(_launched(finished), [])
         self.assertIn(PRIMARY, self._pinned())
+        self.assertEqual(len(self._posted(NOTICE)), 1)
         self._assert_final_approved(self._approve())
+        self.assertEqual(len(self._posted(NOTICE)), 1)
+
+    def test_kept_verdict_hands_nothing(self):
+        state = MagicMock()
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(
+                final_review_handoff._handoff._Held, "of_the_approval", return_value=MagicMock(verdict=object()),
+            ))
+            stack.enter_context(patch.object(final_review_handoff._verdicts, "drops_the_verdict", return_value=False))
+            lands = stack.enter_context(patch.object(final_review_handoff._review_writes, "lands"))
+            notice = stack.enter_context(patch.object(final_review_handoff, "_posts_the_notice"))
+            handed = final_review_handoff.hands_to_final_review(MagicMock(), MagicMock(), state, MagicMock())
+        self.assertFalse(handed)
+        state.set.assert_not_called()
+        lands.assert_not_called()
+        notice.assert_not_called()
 
     def test_notice_failure_still_hands_over_once(self):
         self._seeds()
@@ -233,6 +253,12 @@ class FinalReviewRecoveryTest(unittest.TestCase, _TwoStageTicks):
         self.assertEqual(_launched(final), [AGY])
         self.assertNotEqual(self._pinned().get(PARK_REASON), "review_cap")
         self.assertTrue(self._documenting())
+
+    def _assert_approval_waits(self) -> None:
+        """The approved verdict is still waiting, and no handoff notice has been posted."""
+        waiting = _verdicts.read_returned_verdict(PinnedState(state_data=self._pinned()))
+        self.assertEqual(waiting.verdict, _verdicts.APPROVED)
+        self.assertEqual(self._posted(NOTICE), [])
 
     def _refuses_the_handoff(self, gh, target, state, write):
         """`review_writes.lands`, refusing the handoff alone as a commit that did not land."""

@@ -170,9 +170,6 @@ class PrimaryRecordLaunchTest(unittest.TestCase, _Roles, review_support.FreshRev
         return github.pinned_data(ISSUE)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ApprovalCommentTest(unittest.TestCase):
     def test_approval_names_recorded_reviewer(self) -> None:
@@ -192,3 +189,7 @@ class ApprovalCommentTest(unittest.TestCase):
                 MagicMock(), MagicMock(), PinnedState(state_data=recorded), SimpleNamespace(pr_number=PR),
             )
         return posted[0]
+
+
+if __name__ == "__main__":
+    unittest.main()

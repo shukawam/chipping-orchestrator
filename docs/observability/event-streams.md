@@ -102,7 +102,8 @@ file is the durable record.
   clean rebase left, the head it started from, the head a body-edit resume begins at, or the head recovered commits
   leave the branch on — so the push behind it would carry neither a lease nor a named candidate),
   `reviewer_timeout`, `reviewer_failed`, `reviewer_usage_limit` (additive: a Codex reviewer whose last turn failed
-  on the account's usage limit, read off its JSONL stream ahead of any VERDICT parse and parked durably under the
+  on the account's usage limit, or an Antigravity reviewer whose failure record names the exhausted account quota,
+  read off its JSONL stream or failure record ahead of any VERDICT parse and parked durably under the
   same reason until a trusted `/orchestrator continue` buys a fresh reviewer; it carries the failed-run correlation
   fields below and none of the provider's message, which only the notice quotes, redacted and bounded),
   `reviewer_no_verdict`, `decomposer_timeout`, `decomposer_silent`,

@@ -90,13 +90,13 @@ def launches(
     this tick.
     """
     reviewer = _final_review.reviewer_for(launch.handover.resolved_over, launch.handover.subject)
+    handover = _writes_the_launch(gh, issue, state, launch.handover, reviewer)
+    if handover is None:
+        return None
     log.info(
         "issue=#%d launches its %s reviewer (%s) for round %d", issue.number,
         "final" if reviewer.final else "primary", reviewer.backend, launch.round_n,
     )
-    handover = _writes_the_launch(gh, issue, state, launch.handover, reviewer)
-    if handover is None:
-        return None
     handover = replace(
         handover, evidence=_review_evidence.handed_evidence(gh, spec, issue, state, handover.subject),
     )
