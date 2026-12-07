@@ -15,6 +15,7 @@ from tests.support.checkouts import make_checkout
 from tests.support.installed_package import installed_copy
 
 _NOT_FOUND = 404
+_CODEX_CLI = "codex-cli"
 _TOKEN_FILE_SETTING = "ORCHESTRATOR_TOKEN_FILE"
 _REPOS = "REPOS"
 _REPOSITORIES = (_support.API, _support.WEB)
@@ -211,6 +212,33 @@ class AgentProblemsTest(_support.CheckCase):
 
         checked = self.run_check(_support.LOCAL)
 
+        self.assertEqual((checked.returncode, checked.stderr), (0, ""))
+
+    def test_final_reviewer_binary_is_checked(self) -> None:
+        elsewhere = self.root / "elsewhere"
+        install_agents(elsewhere, _CODEX_CLI)
+        missing_agy = elsewhere / "agy-cli"
+        self.settings.update({
+            "DEV_AGENT": CODEX, "REVIEW_AGENT": CODEX, "DECOMPOSE_AGENT": CODEX,
+            "CODEX_BIN": str(elsewhere / _CODEX_CLI),
+            "FINAL_REVIEW_AGENT": "agy --model gemini-4-neon-high",
+            "AGY_BIN": str(missing_agy),
+        })
+        self.set_path()
+        self.assert_refused(
+            self.run_check(_support.LOCAL),
+            f"FINAL_REVIEW_AGENT: AGY_BIN {str(missing_agy)!r} is not an executable on the service's PATH",
+        )
+
+    def test_unset_final_reviewer_is_not_checked(self) -> None:
+        elsewhere = self.root / "elsewhere"
+        install_agents(elsewhere, _CODEX_CLI)
+        self.settings.update({
+            "DEV_AGENT": CODEX, "REVIEW_AGENT": CODEX, "DECOMPOSE_AGENT": CODEX,
+            "CODEX_BIN": str(elsewhere / _CODEX_CLI),
+        })
+        self.set_path()
+        checked = self.run_check(_support.LOCAL)
         self.assertEqual((checked.returncode, checked.stderr), (0, ""))
 
     def test_only_absolute_path_entries_count(self) -> None:

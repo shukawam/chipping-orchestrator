@@ -177,7 +177,8 @@ the shell exports can hide it. Otherwise `check` reports:
 - each `REPOS` entry without a token, naming the file it would be read from: `~/.config/<owner>/<name>/token`, or the
   one an `ORCHESTRATOR_TOKEN_FILE` in `.env` names; a file that exists but cannot be read is named with the error
   reading it raised;
-- each agent binary a role runs that cannot be launched: the backend `DEV_AGENT`, `REVIEW_AGENT`, or `DECOMPOSE_AGENT`
+- each agent binary a role runs that cannot be launched: the backend `DEV_AGENT`, `REVIEW_AGENT`, `DECOMPOSE_AGENT`,
+  or a set `FINAL_REVIEW_AGENT`
   starts with, as the `CLAUDE_BIN`, `CODEX_BIN`, or `AGY_BIN` in `.env` names it, once per binary with every role that
   runs it. A bare name has to be an executable on that `PATH` and an absolute path an executable, while a relative
   path holding a directory, such as `./tools/claude`, is refused outright: each agent starts in its issue's worktree,
@@ -514,6 +515,10 @@ examples.
 
 - `DEV_AGENT` — default `claude`. implementer command spec
 - `REVIEW_AGENT` — default `codex`. reviewer command spec
+- `FINAL_REVIEW_AGENT` — default empty (off). a second reviewer that reviews again the same head, requirements, and
+  report the `REVIEW_AGENT` approved; the issue moves on to the post-approval steps only when both approve. When the
+  final reviewer asks for changes, the flow starts over from the `REVIEW_AGENT` after the fix is pushed. Its time limit
+  is `REVIEW_TIMEOUT`. A fork-only setting; the value is a spec like the other roles
 - `DECOMPOSE_AGENT` — default `claude`. decomposer command spec (validated even when `DECOMPOSE=off`); also drives the
   `question` and `discussion` stages
 - `PICKUP_LABEL` — default empty (off). an opt-in label for the roads a human label opens: the unlabeled pickup and

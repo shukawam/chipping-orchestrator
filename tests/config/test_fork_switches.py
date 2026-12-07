@@ -64,3 +64,26 @@ class StderrLogLevelConfigTest(unittest.TestCase):
     def test_unknown_level_is_rejected(self) -> None:
         message = _reload.config_error_message({"STDERR_LOG_LEVEL": "loud"})
         self.assertIn("STDERR_LOG_LEVEL='loud'", message)
+
+
+def _final_role(config) -> tuple:
+    return (config.FINAL_REVIEW_AGENT, config.FINAL_REVIEW_AGENT_SPEC, config.FINAL_REVIEW_AGENT_ARGS)
+
+
+class FinalReviewAgentConfigTest(unittest.TestCase):
+    def test_default_is_off(self) -> None:
+        self.assertEqual(_final_role(_reload.load_config()), ("", "", ()))
+
+    def test_blank_is_off(self) -> None:
+        config = _reload.load_config({"FINAL_REVIEW_AGENT": "   "})
+        self.assertEqual(_final_role(config), ("", "", ()))
+
+    def test_spec_parses_like_the_other_roles(self) -> None:
+        config = _reload.load_config({"FINAL_REVIEW_AGENT": "agy --model gemini-4-neon-high"})
+        self.assertEqual(_final_role(config), (
+            "agy", "agy --model gemini-4-neon-high", ("--model", "gemini-4-neon-high"),
+        ))
+
+    def test_unknown_backend_is_rejected(self) -> None:
+        message = _reload.config_error_message({"FINAL_REVIEW_AGENT": "gemini --model x"})
+        self.assertIn("FINAL_REVIEW_AGENT='gemini --model x' first token 'gemini' is invalid", message)

@@ -60,7 +60,7 @@ REACH_GITHUB = "--reach-github"
 
 _SETTINGS = "orchestrator.config"
 
-_ROLES = ("DEV_AGENT", "REVIEW_AGENT", "DECOMPOSE_AGENT")
+_ROLES = ("DEV_AGENT", "REVIEW_AGENT", "DECOMPOSE_AGENT", "FINAL_REVIEW_AGENT")
 
 # The setting naming the executable each backend runs as.
 _EXECUTABLES = MappingProxyType({
@@ -140,7 +140,9 @@ def _agent_problems(config: ModuleType) -> list[str]:
     """
     runs: dict[str, list[str]] = {}
     for role in _ROLES:
-        runs.setdefault(_EXECUTABLES[getattr(config, role)], []).append(role)
+        backend = getattr(config, role)
+        if backend:  # an optional role left empty runs nothing
+            runs.setdefault(_EXECUTABLES[backend], []).append(role)
     return [
         problem
         for setting, roles in runs.items()

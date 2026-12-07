@@ -408,6 +408,7 @@ class _SettingsResolver:
         resolved = self._one_agent("DEV_AGENT", _CLAUDE)
         resolved.update(self._one_agent("REVIEW_AGENT", _CODEX))
         resolved.update(self._one_agent("DECOMPOSE_AGENT", _CLAUDE))
+        resolved.update(self._one_agent("FINAL_REVIEW_AGENT", ""))
         resolved.update({
             "CODEX_BIN": env.get("CODEX_BIN", _CODEX),
             "CLAUDE_BIN": env.get("CLAUDE_BIN", _CLAUDE),
@@ -476,6 +477,9 @@ class _SettingsResolver:
 
     def _one_agent(self, setting_name: str, default: str) -> dict[str, Any]:
         spec = self._environ.get(setting_name, default)
+        if not default and not spec.strip():
+            # An optional role (no default) that is unset or blank is off.
+            return {f"{setting_name}_SPEC": "", setting_name: "", f"{setting_name}_ARGS": ()}
         backend, arguments = parse_agent_spec(setting_name, spec, self._config_error)
         return {
             f"{setting_name}_SPEC": spec,
