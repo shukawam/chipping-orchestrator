@@ -26,7 +26,7 @@ _ATTEMPT = "0123456789abcdef"
 class SplitOrphanLinkTest(unittest.TestCase):
     def test_adopted_orphan_is_linked_when_enabled(self) -> None:
         github = FakeGitHubClient([make_issue(_support.PARENT, body=_support.EDITED_BODY)])
-        github.seed_state(_support.PARENT, **_support.record(None, split_attempt=_ATTEMPT).data)
+        github.seed_state(_support.PARENT, **_support.record(None, split_attempt=_ATTEMPT).state_data)
         stamp = _split_receipts.receipt(_support.PARENT, _ATTEMPT, 0, None)
         orphan = github.create_child_issue(
             title="t",
