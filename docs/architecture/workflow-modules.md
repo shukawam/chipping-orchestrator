@@ -5838,6 +5838,26 @@ workflow/                   publishes labels, transition guards, and the lazy pe
                             leaves is written, the run measured from then on against the comment as that reading found
                             it, and the disposition holds the verdict to the whole subject standing, the pull request
                             the issue points at included, with the comment read once more behind that resolution
+      reviewer_launch.py    the launch of one reviewer round for `reviewer.py`: which reviewer the round launches,
+                            chosen off the reading its subject was bound to (`final_review.reviewer_for`), its spec
+                            and subject committed ahead of the spawn (`review_writes.lands_the_launch`) -- a primary
+                            launch retiring the recorded primary approval in that commit, a final one keeping it --
+                            the evidence current for that subject asked behind the commit, and the charged run with
+                            that reviewer's own backend, spec, and arguments. The final reviewer is handed the very
+                            prompt the primary would be, never told the primary approved
+      final_review.py       which reviewer a round launches where `FINAL_REVIEW_AGENT` is set: the final one only
+                            over the very subject `review_primary_approved_subject` records the primary approved,
+                            compared as the comment's JSON spells both, and the primary `REVIEW_AGENT` everywhere
+                            else (`reviewer_for`); whether an approval still owes the final reviewer's
+                            (`owes_final_review`); and the widest spec a launch may record, for the room a report
+                            reserves. With `FINAL_REVIEW_AGENT` empty every round is the primary's, the configuration
+                            read when asked
+      usage_stops.py        the park a reviewer its account's usage limit stopped takes ahead of any VERDICT parse: a
+                            Codex turn the usage limit failed, and an Antigravity run whose failure record names the
+                            exhausted account quota, both parked under `reviewer_usage_limit` with the run's return in
+                            the park's own guarded commit (`review_writes.parks_the_return`), its notice naming the
+                            backend the round ran under, the reset the provider gave, and the trusted
+                            `/orchestrator continue` that alone releases it
       collapse.py           whether a squash this issue began and did not finish is answered before anything else
                             runs an agent, over a branch and a checkout admitted as the issue's own first, as a
                             settled squash handoff is before its record is read or spent -- and, where nothing claims
@@ -6892,7 +6912,17 @@ workflow/                   publishes labels, transition guards, and the lazy pe
                             or evidence record moved there refusing it too. `approval_refusal` answers the refusal in
                             the words a `reviewer_unverified` park carries, "" for a proved approval, and None for a
                             proof nobody could read, which holds the verdict; `approves` hands a proved one to
-                            `approval.py` measured from that last reading. Nothing here parks
+                            `approval.py` measured from that last reading -- or, where it still owes the final
+                            reviewer's (`final_review.owes_final_review`), to `final_review_handoff.py` instead.
+                            Nothing here parks
+      final_review_handoff.py a primary reviewer's proved approval handed to the final reviewer in place of the
+                            approval arc, where `FINAL_REVIEW_AGENT` is set: its waiting verdict retired and the
+                            subject it approved recorded as `review_primary_approved_subject`, in ONE guarded commit
+                            (`HANDOFF`) decided on what the verdict stands on, the label left on `workflow:validating`
+                            for the next round to launch the final reviewer over that subject. A commit that does not
+                            land leaves the verdict waiting for a later tick to hand over, with no reviewer launched;
+                            only behind one that lands is the `:arrow_right:` notice posted, once, a refusal of it
+                            logged and never retried
       recovery.py           the silent retry of a push race or dev timeout, both through the size gate -- the
                             timeout's commit is the one road to a published pull request nothing else measures --
                             and both over a branch and a checkout admitted as the issue's own before the tree is read

@@ -5612,8 +5612,9 @@ approval the reconciliation ahead of the next handler pays as a leased no-op and
      (`review_comment._ResolvedSubject.lays_over`): a run another road charged and accounted, the thread it read
      through, or a notice it posted while the subject was resolved is there and nowhere in hand, and every later
      reading of the
-     round is measured from it, so left out here it would be written back over. Then persist
-     `config.REVIEW_AGENT_SPEC` to `review_agent` (traceability only — the reviewer is spawned fresh each round with no
+     round is measured from it, so left out here it would be written back over. Then persist the spec of the reviewer
+     the round launches — `config.REVIEW_AGENT_SPEC`, or the final reviewer's (below) — to `review_agent`
+     (traceability only — the reviewer is spawned fresh each round with no
      resume) and the resolved subject to `review_subject` (`review_records`), in a guarded commit ahead of the spawn
      over the comment as that reading found it (`review_writes.lands_the_launch`) — the launch charge writes only its
      own fields, and the state the tick holds carries what only the round's own write may land, a cap grant's round
@@ -5677,6 +5678,26 @@ approval the reconciliation ahead of the next handler pays as a leased no-op and
      stages as that reading already spelled them -- a comment that will not read or was replaced, or one filled past
      room for the write refuses the write with nothing written, and a park refused behind its notice leaves that
      notice with no park recorded, for the next tick's reviewer.
+
+     With `FINAL_REVIEW_AGENT` set the review is two-stage (`final_review`), and which reviewer a round launches is
+     read off the comment the subject was bound to: the final reviewer only where `review_primary_approved_subject`
+     records the very subject the round hands over, compared as the comment's JSON spells both, and the primary
+     `REVIEW_AGENT` everywhere else, each with its own backend, spec, and arguments, and the final one with the
+     primary's prompt, never told the primary approved (`reviewer_launch`). A primary launch retires that record in
+     its own launch commit, and a final launch keeps it, so the record stands only between a primary approval and the
+     next primary launch. An approval its proof takes (`unverified_approvals.approves`, below) that the comment
+     records no primary approval of its subject for is the primary's, and does not reach the approval arc: it is
+     handed to the final reviewer instead (`final_review_handoff`), its `review_returned_verdict` dropped and its
+     subject recorded as `review_primary_approved_subject` in ONE guarded commit decided on what the verdict stands
+     on, and only behind that commit a `:arrow_right:` notice naming both reviewers is posted on the pull request,
+     once — a notice GitHub refuses is logged and never posted again. The label stays `workflow:validating` and no
+     round is spent, so the next tick's round over that subject launches the final reviewer, whose approval alone
+     goes on to the arc. A handoff commit that does not land leaves the verdict waiting, for a later tick to hand
+     over with no reviewer launched. The final reviewer's change request takes the fix road below, and the push
+     moves the subject, so the next round is the primary's again — as after any push, later report, or requirements
+     change. A final reviewer that times out, fails, or stops on its usage limit parks as the primary would, keeping
+     the record, so the retry or `/orchestrator continue` launches the final reviewer again. With
+     `FINAL_REVIEW_AGENT` empty every round is the primary's, and no approval records its subject there.
   6. Two runs park before any verdict is read, in this order, and neither emits `review_verdict`. A reviewer that
      timed out parks `reviewer_timeout`, which the next quiet tick retries. A Codex reviewer whose last turn failed
      on the account's usage limit (`provider_failures.codex_usage_limit_failure`), and an Antigravity reviewer whose

@@ -43,7 +43,9 @@ held to the same record, since it is only as good as the evidence it names.
 
 Anything short of that refuses the approval, with the words the disposition
 parks it under `reviewer_unverified` with (`review_parks.parks_unverified`),
-and an approval it proves reaches the approval arc (`approves`); a proof that
+and an approval it proves reaches the approval arc (`approves`) -- save a
+primary reviewer's approval that still owes the final reviewer's, which is
+handed to that reviewer instead (`final_review_handoff`); a proof that
 could not be read is no refusal, and holds the verdict for a later tick to ask
 again. Last, the pinned comment is read again: whatever another road wrote
 while all of that was read is carried onto the state in hand, so no write
@@ -68,6 +70,8 @@ from orchestrator.github.pinned_state import PinnedState
 from orchestrator.workflow.stages.validating import (
     approval as _approval,
     approved_evidence as _approved_evidence,
+    final_review as _final_review,
+    final_review_handoff as _final_review_handoff,
     handoff as _handoff,
     models as _models,
     review_comment as _review_comment,
@@ -98,12 +102,27 @@ def approves(gate, run: _models._ReviewerRun) -> str | None:
     in hand, which stages nothing of its own here, so the arc is measured from
     that state: measured from an older reading, a move that reading carried
     would read as this tick's own.
+
+    An approval that still owes the final reviewer's -- one is configured,
+    and the comment records no primary approval of `run`'s very subject
+    (`final_review.owes_final_review`) -- is the primary's: it is handed to
+    the final reviewer instead of the arc
+    (`final_review_handoff.hands_to_final_review`), and answers "" all the
+    same, since the proof took it.
     """
     refusal = approval_refusal(gate.gh, gate.spec, gate.issue, gate.state, run)
     if refusal == "":
-        branch = _naming._resolve_branch_name(gate.state, gate.spec, gate.issue.number)
-        _approval._finalize_validating_approval(gate, run.measured_over(gate.state.state_data), branch)
+        _acts_on_the_approval(gate, run)
     return refusal
+
+
+def _acts_on_the_approval(gate, run: _models._ReviewerRun) -> None:
+    """Hand the proved approval `run` returned to the final reviewer where it owes one, and to the arc otherwise."""
+    if _final_review.owes_final_review(gate.state.state_data, run.subject):
+        _final_review_handoff.hands_to_final_review(gate.gh, gate.issue, gate.state, run)
+        return
+    branch = _naming._resolve_branch_name(gate.state, gate.spec, gate.issue.number)
+    _approval._finalize_validating_approval(gate, run.measured_over(gate.state.state_data), branch)
 
 
 def approval_refusal(

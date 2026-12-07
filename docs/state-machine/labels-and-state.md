@@ -1337,8 +1337,14 @@ The keys that matter for the state machine fall into a few groups:
 - **Agent identity.** `dev_agent` + `dev_session_id` (locked dev session — see
   [in-flight session lock](../workflow/command-specs.md#in-flight-session-lock)), with `dev_session_retirement`
   beside them naming the dev conversations retired as failed (see [below](#pinned-state)),
-  `review_agent` (traceability only; reviewer is fresh per round), `decomposer_agent` + `decomposer_session_id`
-  (parents), `question_agent` + `question_session_id` (`question` stage), `discussion_agent` +
+  `review_agent` (traceability only; reviewer is fresh per round, and the spec is the one the round launched, the
+  final reviewer's where `FINAL_REVIEW_AGENT` launched it) + `review_primary_approved_subject` (the subject the
+  primary reviewer approved, spelled as `review_subject` is, written only where `FINAL_REVIEW_AGENT` is set, in the
+  one guarded commit retiring that approval's `review_returned_verdict` in place of the approval arc; a round handing
+  over exactly that subject, compared as the comment's JSON spells both, launches the final reviewer, which keeps it,
+  and a primary launch sets it to `null` in its own launch commit -- see
+  [delivery-stages.md](delivery-stages.md#_handle_validating-label-workflowvalidating)), `decomposer_agent` +
+  `decomposer_session_id` (parents), `question_agent` + `question_session_id` (`question` stage), `discussion_agent` +
   `discussion_session_id` (`discussion` stage), `late_agent` + `late_session_id` (the late adjudication of an
   oversized committed candidate — see [the late run](#the-late-run) below). The last four pairs are separate pins on
   purpose: each seeds from `DECOMPOSE_AGENT` on its own first spawn and is then locked independently of the others on

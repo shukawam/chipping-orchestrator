@@ -27,7 +27,16 @@ is attributed to — while `workflow:<tag>` is the **wire label** the GitHub iss
   resume + validating-route awaiting-human rescan), `_handle_resolving_conflict` (conflict resume + awaiting-human
   resume). Session: locked per issue after first spawn.
 - **Reviewer** (`REVIEW_AGENT`, default `codex`) — spawned by `_handle_validating` (fresh every round). Session: fresh
-  per round; current config always wins.
+  per round; current config always wins. With the optional **final reviewer** (`FINAL_REVIEW_AGENT`, default empty,
+  off) set, the review is two-stage: an approval from `REVIEW_AGENT`, the primary reviewer, does not move the issue
+  on, but records the subject it approved (`review_primary_approved_subject`) and hands that same head,
+  requirements, and report to the final reviewer, which the next round launches with its own backend and arguments
+  and the primary's prompt, never told the primary approved. Only the final reviewer's approval reaches the
+  approval arc. Its change request goes to the developer like any other, and the push moves the subject, so the
+  next round is the primary's again, as after any push, later report, or requirements change. A final reviewer that
+  times out, fails, or stops on its usage limit parks as the primary would, and its retry launches the final
+  reviewer again. `review_agent` records the spec of whichever reviewer ran the round (see
+  [the validating stage](../state-machine/delivery-stages.md#_handle_validating-label-workflowvalidating)).
 
 The defaults (`claude` decomposes, `claude` implements, `codex` reviews) require those two CLIs; both need to be
 authenticated on the host before the orchestrator starts.
