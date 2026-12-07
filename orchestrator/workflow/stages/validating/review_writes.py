@@ -88,6 +88,7 @@ from orchestrator.workflow.engine import (
     verification_records as _evidence_records,
 )
 from orchestrator.workflow.stages.validating import (
+    final_review as _final_review,
     models as _models,
     review_comment as _review_comment,
     review_records as _review_records,
@@ -138,8 +139,15 @@ _RETURN_DECIDED_ON = frozenset((*_review_comment._VERDICT_RECORDS, _review_subje
 # The launch: the reviewer spec and the subject it is handed, decided on both as
 # well -- a launch repeated over the same subject stages them unchanged, so
 # another road's replacement of either would otherwise survive it and leave a
-# reviewer running under a record of another.
-_LAUNCH_RECORDS = frozenset((_review_records._REVIEW_AGENT, _review_subjects.REVIEW_SUBJECT))
+# reviewer running under a record of another. And the primary approval the
+# reviewer was chosen by (`final_review.reviewer_for`), which a primary launch
+# retires and a final one keeps: another road's move of it would leave the
+# reviewer launched one the comment no longer chooses.
+_LAUNCH_RECORDS = frozenset((
+    _review_records._REVIEW_AGENT,
+    _review_subjects.REVIEW_SUBJECT,
+    _final_review.PRIMARY_APPROVED_SUBJECT,
+))
 
 _LAUNCH = _commits.ReportWrite(
     owned=_LAUNCH_RECORDS,
@@ -234,17 +242,19 @@ def lands_the_launch(
     issue: Issue,
     state: PinnedState,
     handover: _review_comment._ResolvedSubject,
+    reviewer: _final_review.Reviewer,
 ) -> dict | None:
-    """Commit the reviewer spec and the subject `handover` hands over; the comment as it landed, or None.
+    """Commit `reviewer`'s spec and the subject `handover` hands over; the comment as it landed, or None.
 
     Captured over the reading the subject was bound to
     (`handover.resolved_over`), which carries the report records, the pull
     request, and the returned verdict the round was decided on, rather than
     over `state`: what the tick staged there for the round's own write is
-    left out of the launch's. None where the commit did not land, and no
-    reviewer may be launched: a record that moved refuses it as much as a
-    comment that will not read, and an edit never confirmed may not have
-    landed.
+    left out of the launch's. A primary `reviewer` retires the record of a
+    primary approval in the same commit, and a final one keeps it. None
+    where the commit did not land, and no reviewer may be launched: a record
+    that moved refuses it as much as a comment that will not read, and an edit
+    never confirmed may not have landed.
     """
     bound = PinnedState(
         comment_id=state.comment_id,
@@ -254,7 +264,9 @@ def lands_the_launch(
     )
     commit = _commits.ReportCommit(gh, issue, bound)
     staged = commit.staging()
-    _review_records._records_the_launch(staged, handover.subject)
+    _review_records._records_the_launch(staged, handover.subject, reviewer.spec)
+    if not reviewer.final:
+        _review_records._retires_the_primary_approval(staged)
     landed = commit.lands(staged, _LAUNCH)
     if landed.status is _commit_models.CommitStatus.COMMITTED:
         return bound.state_data

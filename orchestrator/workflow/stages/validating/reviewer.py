@@ -15,33 +15,26 @@ pull request actually carries rather than whichever one it would have fetched.
 A report that cannot be handed over -- refused for good, or unreadable this
 tick -- ends the tick there with no reviewer spawned.
 
-The configured reviewer spec is persisted BEFORE the spawn, and the subject
-the reviewer is handed beside it, in a guarded commit of their own ahead of the
-launch (`review_writes.lands_the_launch`), decided on the report records, the
-pull request, and the returned-verdict record the subject was bound over, and on
-the spec and subject themselves as that reading spelled them, so a launch
-repeated over a subject already recorded never runs beside another road's. A
-backend hiccup that yields no session id, or a round that dies mid-review,
-still leaves a durable record of which spec ran that round and what it was
-shown, and a config flip mid-flight cannot retroactively rewrite the history.
-Overwriting both every round is correct here precisely because the reviewer is
-spawned fresh each time rather than resumed. A commit that does not land -- one
-of those records moved, a comment that will not read, an edit nobody confirmed
--- spawns no reviewer that tick. Ahead of that commit, the reading the subject
-was bound to is laid over the state in hand, measured from the comment as the
-tick read it (`review_comment._ResolvedSubject.lays_over`), and so, behind it,
-is whatever the commit landed over, measured from that reading: a run another
-road charged and folded, or a notice it posted, while the subject was resolved
-is kept by every write of the round rather than written back over. The workflow
+The launch itself is `reviewer_launch`'s: which reviewer the round launches
+-- the primary `REVIEW_AGENT`, or `FINAL_REVIEW_AGENT` over a subject the
+primary approved (`final_review`) -- its spec persisted BEFORE the spawn, and
+the subject the reviewer is handed beside it, in a guarded commit of their own
+ahead of the launch (`review_writes.lands_the_launch`), and the charged run. A
+commit that does not land spawns no reviewer that tick. Ahead of that commit,
+the reading the subject was bound to is laid over the state in hand, measured
+from the comment as the tick read it
+(`review_comment._ResolvedSubject.lays_over`), and so, behind it, is whatever
+the commit landed over, measured from that reading: a run another road charged
+and folded, or a notice it posted, while the subject was resolved is kept by
+every write of the round rather than written back over. The workflow
 verification evidence current for that subject is asked behind the commit
 (`review_evidence`), since evidence is held to the subject the launch records,
 and handed over beside the report: the prompt quotes it under its revision and
 teaches the declaration the reviewer closes on -- the commands it ran on the
 head it is handed, or the exact revision of that evidence it reused. The
 launch charge the run circuit writes behind them is the round's own write as
-well, and is taken into the reading the round's return is measured against
-(`_launches`), so a run another road charges while the reviewer runs is kept
-the same way.
+well, and is taken into the reading the round's return is measured against,
+so a run another road charges while the reviewer runs is kept the same way.
 
 The reviewer's usage is accounted as it returns, at the tracked boundary
 (`usage._run_agent_tracked`), and nowhere in this round: whatever becomes of
@@ -118,19 +111,15 @@ from orchestrator.workflow.engine import (
     completion_verdicts as _completion_verdicts,
     guards as _guards,
     prompt_context as _prompt_context,
-    review_prompts as _review_prompts,
-    run_charge_state as _run_charge_state,
-    usage as _usage,
 )
-from orchestrator.workflow.stages.implementing import session_read as _dev_session_read
 from orchestrator.workflow.stages.validating import (
     models as _models,
     requested_changes as _requested_changes,
     review_comment as _review_comment,
     review_disposition as _review_disposition,
-    review_evidence as _review_evidence,
     review_report as _review_report,
     review_writes as _review_writes,
+    reviewer_launch as _reviewer_launch,
     state as _state,
 )
 from orchestrator.workflow.stages.validating.usage_stops import parks_a_usage_stop
@@ -150,8 +139,9 @@ def _run_reviewer_round(
     of the round is written (`review_comment._ResolvedSubject.lays_over`): a
     run another road charged and accounted while the subject was resolved is on
     that reading and nowhere in hand, and every later reading of the round is
-    measured from it, so no later one would see it move. A launch whose commit
-    did not land ends the tick with no reviewer spawned.
+    measured from it, so no later one would see it move. The reviewer it
+    launches is chosen off that reading (`reviewer_launch.launches`). A launch
+    whose commit did not land ends the tick with no reviewer spawned.
     """
     round_n = int(state.get(_state._REVIEW_ROUND) or 0)
     if round_n >= config.MAX_REVIEW_ROUNDS:
@@ -169,103 +159,16 @@ def _run_reviewer_round(
     if handover is None:
         return None
     handover.lays_over(state, read)
-    handover = _writes_the_launch(gh, spec, issue, state, handover)
-    if handover is None:
-        return None
-    agent_result, handover = _launches(
-        gh, issue, state, handover,
-        agent_role="reviewer",
-        stage="validating",
-        backend=config.REVIEW_AGENT,
-        prompt=_review_prompt(
-            spec, issue, state, delivered.rendered_text, handover,
-        ),
-        cwd=wt,
-        agent_spec=config.REVIEW_AGENT_SPEC,
-        timeout=config.REVIEW_TIMEOUT,
-        extra_args=config.REVIEW_AGENT_ARGS,
-        review_round=round_n,
-        retry_count=state.get("retry_count"),
-    )
-    return _read_again_on_return(gh, issue, state, _models._ReviewerRun(
+    reviewer_run = _reviewer_launch.launches(gh, spec, issue, state, _reviewer_launch.RoundLaunch(
         wt=wt,
         round_n=round_n,
         pr_number=read.get("pr_number"),
-        agent_result=agent_result,
         delivery=delivered,
-        subject=handover.subject,
-        resolved_over=handover.resolved_over,
-        evidence=handover.evidence,
+        handover=handover,
     ))
-
-
-def _writes_the_launch(
-    gh: GitHubClient,
-    spec: _config_models.RepoSpec,
-    issue: Issue,
-    state: PinnedState,
-    handover: _review_comment._ResolvedSubject,
-) -> _review_comment._ResolvedSubject | None:
-    """Commit the reviewer spec and its subject BEFORE the spawn; the subject over that commit, its evidence beside it.
-
-    The launch charge writes only the fields it took, so without a write of
-    their own nothing would put these two down until the reviewer returned,
-    and a round that died mid-review would leave no record of which spec ran
-    or what it was shown. They are committed over the comment as
-    `review_report` bound it an instant ago -- carrying the report records,
-    the pull request, and the verdict record in hand -- rather than as the
-    state in hand (`review_writes.lands_the_launch`): that state carries what
-    this tick staged for the round's own write, a cleared park and a cap
-    grant's round reset among them, and a launch the run circuit refuses
-    discards those, which is what lets the grant be honored again once an
-    agent-run grant hands the park back. Whatever the commit landed over -- a
-    run another road charged since the binding, say -- is carried onto the
-    state in hand with the launch's own two fields, measured from the binding
-    reading (`review_comment._ResolvedSubject.lays_over`). None where the
-    commit did not land: a record the round was decided on moved, the comment
-    would not read, or the edit was never confirmed, and no reviewer is
-    spawned this tick.
-
-    The evidence the reviewer is handed is asked only behind that, since the
-    proof holds evidence this orchestrator executed to the subject the launch
-    records, and reviewer-reported evidence to the subject the last returned
-    reviewer read -- this one's only where nothing moved since.
-    """
-    landed = _review_writes.lands_the_launch(gh, issue, state, handover)
-    if landed is None:
+    if reviewer_run is None:
         return None
-    launched = replace(handover, resolved_over=landed)
-    launched.lays_over(state, handover.resolved_over)
-    return replace(
-        launched,
-        evidence=_review_evidence.handed_evidence(gh, spec, issue, state, handover.subject),
-    )
-
-
-def _launches(
-    gh: GitHubClient,
-    issue: Issue,
-    state: PinnedState,
-    handover: _review_comment._ResolvedSubject,
-    **request,
-) -> tuple[_models.AgentResult, _review_comment._ResolvedSubject]:
-    """Run the reviewer `request` describes, charged; its result, and the reading its return is measured against.
-
-    The run circuit charges the launch on the comment behind the launch's
-    write, and merges onto `state` only the fields the charge moved. Those are
-    the round's own write as well, so the comment the verdict's return is
-    measured against is the launch's write with them taken into it
-    (`review_comment._ResolvedSubject.carrying`): left out of it, the count
-    would read as a field this tick staged and never wrote, and a reading that
-    keeps this tick's own moves over records that stand would keep this
-    charge's count over a newer one another road's charge wrote meanwhile, and
-    write it back.
-    """
-    before = dict(state.state_data)
-    ran = _usage._run_agent_tracked(
-        gh, _run_charge_state.AgentRunBudget(issue=issue, state=state), **request,
-    )
-    return ran, handover.carrying(before, state)
+    return _read_again_on_return(gh, issue, state, reviewer_run)
 
 
 def _read_again_on_return(
@@ -326,23 +229,6 @@ def _read_again_on_return(
     if reread is None:
         return None
     return replace(reviewer_run, subject_moved=not reread.stood, resolved_over=reread.read)
-
-
-def _review_prompt(
-    spec: _config_models.RepoSpec,
-    issue: Issue,
-    state: PinnedState,
-    thread_text: str,
-    handover: _review_comment._ResolvedSubject,
-) -> str:
-    """The prompt one round's reviewer is handed, over the subject and evidence the round resolved."""
-    _, dev_backend, _, _ = _dev_session_read._read_dev_session(state)
-    return _review_prompts._build_review_prompt(
-        spec, issue, thread_text, config.default_repo_specs(),
-        _review_prompts.ReviewHandover(
-            dev_backend=dev_backend, subject=handover.subject, evidence=handover.evidence,
-        ),
-    )
 
 
 def _settles_what_bought_the_round(
