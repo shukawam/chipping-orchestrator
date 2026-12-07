@@ -18,6 +18,14 @@
   - `poetry run ruff check orchestrator tests fuzz .github/scripts`
   - `poetry run flake8 orchestrator tests fuzz .github/scripts --select=WPS`
   - `poetry run python -m pytest tests -q`
+- **この Mac で、本家の v0.15.0 のままでも落ちる既知のテスト**（2026-12-07 に確かめた。macOS で通らないもの）があり、全体の確認の pytest では、これらだけが落ちていればよい：
+  - `tests/apps/test_run_sh.py`（16 件）
+  - `tests/scheduler/test_writer_claims.py`（4 件）
+  - `tests/git/publication/test_rewrite.py::SquashRewriteRealGitTest::test_never_executes_planted_fsmonitor`
+  - `tests/git/verification/test_probe_config.py::CommittedPathFlagOverrideTest::test_an_undecodable_path_is_reported`
+  - `tests/git/measurement/test_fingerprint.py::ContributionCoverageTest::test_a_name_git_would_quote_is_taken_raw` の、名前を UTF-8 で読めないファイルの subtest
+  
+  これ以外が 1 件でも落ちたら失敗として扱う。
 - 依存を増やさない。
 - 新しいファイルは、既存の独自ファイルと同じ 2 行のヘッダーで始める：`# Copyright 2026 Geser Dugarov` と `# SPDX-License-Identifier: Apache-2.0`。
 - 状態コメントへの書き込みは guarded commit だけで行う（`review_writes.lands` や、既存の `ReportCommit` の書き手）。状態全体を書き込む処理は足さない（C-01）。
@@ -56,7 +64,10 @@
 - ぶつかったのは 2 か所だけで、ほかの 6 本はそのまま載った。
   - `95a5c7bf` → `orchestrator/workflow/engine/community.py`：`_sweep_community_contribution_prs` の docstring を本家の文言のまま残し、その末尾に段落 `` `COMMUNITY_PR_SWEEP=off` turns the whole sweep off. `` を足す。ガードは `if not allowed or not config.COMMUNITY_PR_SWEEP:` にする。
   - `44023b60` → `tests/support/github/issues.py`：本家の `move_workflow_label` と、独自の `link_child_issue` を両方残す（順番は本家のメソッドが先）。
-- 試しの全テストの結果：（Task 1 の Step 5 で、実際の結果を確かめる）
+- 試しの全テストの結果：10,068 件が通り、24 件が落ちた。
+  - 23 件は、Global Constraints に書いた、この Mac での既知の失敗。
+  - 残る 1 件は `tests/workflow/stages/decomposition/test_child_links.py::SplitOrphanLinkTest::test_adopted_orphan_is_linked_when_enabled`。v0.15.0 で消えた `PinnedState.data` を読んでいるためで、`.state_data` に直すと通る（Step 4 の前に直す）。
+  - 独自の 8 本の差分で、`.data` を使っているのはこの 1 か所だけ。
 
 - [ ] **Step 1: 依存を入れる**
 
@@ -73,6 +84,15 @@ Expected: `95a5c7bf` と `44023b60` で止まる。それぞれ上の解き方�
 Run: `git log --oneline v0.15.0..HEAD | wc -l && grep -rn '^<<<<<<<\|^>>>>>>>' orchestrator tests docs | head`
 Expected: コミットは 10 本（設計の文書、計画、8 本）。衝突の印は 0 件。
 
+- [ ] **Step 3b: 子 Issue のリンクのテストを v0.15.0 に合わせる**
+
+`tests/workflow/stages/decomposition/test_child_links.py:29` の `_support.record(None, split_attempt=_ATTEMPT).data` を `.state_data` に直す。
+
+```bash
+git add tests/workflow/stages/decomposition/test_child_links.py
+git commit -m "test: read PinnedState.state_data in the child-link test"
+```
+
 - [ ] **Step 4: 独自の拡張のテストを流す**
 
 Run: `env -u VIRTUAL_ENV -u CONDA_PREFIX /Users/shukawam/.local/bin/poetry run pytest -q tests/config/test_fork_switches.py tests/github/test_draft_pull_requests.py tests/github/test_sub_issue_links.py tests/runtime/test_stderr_level.py tests/workflow/engine/test_community_switch.py tests/workflow/engine/test_opt_in.py tests/workflow/engine/test_opt_in_logging.py tests/workflow/engine/test_opt_in_partition.py tests/workflow/engine/test_pickup.py tests/workflow/stages/decomposition/test_child_links.py`
@@ -81,7 +101,7 @@ Expected: 全件 PASS（`PICKUP_LABEL` の効き目はアンチゴールなの�
 - [ ] **Step 5: 全体の確認**
 
 Run: Global Constraints の「全体の確認」の 3 つ。
-Expected: どれも終了コード 0。失敗したら、載せ替えた 8 本には手を入れない（amend しない）。`fix: adapt <拡張の名前> to v0.15.0` という別のコミットで直してから、もう一度流す。
+Expected: ruff と flake8 は終了コード 0。pytest で落ちるのは、Global Constraints に書いた既知のものだけ。それ以外が落ちたら、載せ替えた 8 本には手を入れない（amend しない）。`fix: adapt <拡張の名前> to v0.15.0` という別のコミットで直してから、もう一度流す。
 
 ---
 
@@ -829,7 +849,7 @@ git commit -m "feat: hand a primary approval to FINAL_REVIEW_AGENT before the ap
 - [ ] **Step 1: 全体の確認**
 
 Run: Global Constraints の「全体の確認」の 3 つ。
-Expected: どれも終了コード 0
+Expected: ruff と flake8 は終了コード 0。pytest で落ちるのは、Global Constraints に書いた既知のものだけ。
 
 - [ ] **Step 2: タグを切って push する**
 
