@@ -5393,7 +5393,8 @@ approval the reconciliation ahead of the next handler pays as a leased no-op and
      (`_reviewer_retry_awaiting_action`): a bare `/orchestrator continue` hands that round the thread through it, while
      a reply with words in it is requirements the report never saw, so the round is held for the developer to answer
      them first. The two verdict parks never retry themselves, so that reply is the only thing that ends them.
-     A `reviewer_usage_limit` park — a Codex reviewer whose last turn failed on the account's usage limit, parked by
+     A `reviewer_usage_limit` park — a Codex reviewer whose last turn failed on the account's usage limit, or an
+     Antigravity reviewer whose failure record names the exhausted account quota, parked by
      step 6 below ahead of any verdict parse — is narrower still: another poll is no evidence the quota reset, so it
      is no transient park and never retries itself, and only a batch carrying the `/orchestrator continue` line
      (honored only from an author `ALLOWED_ISSUE_AUTHORS` lists) answers it. Short of that, the same road holds the
@@ -5678,7 +5679,8 @@ approval the reconciliation ahead of the next handler pays as a leased no-op and
      notice with no park recorded, for the next tick's reviewer.
   6. Two runs park before any verdict is read, in this order, and neither emits `review_verdict`. A reviewer that
      timed out parks `reviewer_timeout`, which the next quiet tick retries. A Codex reviewer whose last turn failed
-     on the account's usage limit (`provider_failures.codex_usage_limit_failure`) parks `reviewer_usage_limit`
+     on the account's usage limit (`provider_failures.codex_usage_limit_failure`), and an Antigravity reviewer whose
+     failure record names the exhausted account quota (`terminal_failure.quota_exhausted`), park `reviewer_usage_limit`
      instead of reading as the crash its empty final message would otherwise be. The stop is read off the
      `codex exec --json` stream on stdout, which that turn leaves beside an empty `-o` file. A review that completed
      and only quoted the provider's words is no stop. The park lands in the run's own guarded commit

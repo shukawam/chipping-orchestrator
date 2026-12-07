@@ -48,6 +48,8 @@ from orchestrator.workflow.engine import (
 
 _REVIEW_AGENT = "review_agent"
 
+_BACKENDS = ("codex", "claude", "agy")
+
 _LAST_REVIEW_SESSION_ID = "last_review_session_id"
 
 _LAST_REVIEW_AT = "last_review_at"
@@ -73,6 +75,19 @@ def _records_the_launch(
     """
     state.set(_REVIEW_AGENT, config.REVIEW_AGENT_SPEC)
     _review_subjects.record_reviewed(state, subject)
+
+
+def reviewer_backend(state: PinnedState) -> str:
+    """The backend the reviewer of the recorded round ran under.
+
+    The first word of the spec `_records_the_launch` recorded, lowercased. A
+    record that is missing, not a string, or names no known backend reads as
+    the configured `REVIEW_AGENT`.
+    """
+    recorded = state.get(_REVIEW_AGENT)
+    words = recorded.split() if isinstance(recorded, str) else []
+    backend = words[0].lower() if words else ""
+    return backend if backend in _BACKENDS else config.REVIEW_AGENT
 
 
 def _records_the_return(

@@ -177,7 +177,8 @@ per-stage behavior is in
   A reviewer run that timed out, crashed, or ran out of provider quota is answered by the next fresh reviewer, never
   by the developer session: a timeout or crash (`reviewer_timeout` / `reviewer_failed`) is retried on a quiet tick
   or by any reply, while a `reviewer_usage_limit` park — the one a Codex reviewer takes when its last turn failed
-  on the account's usage limit, its notice naming the limit and the reset the provider gave — waits for the
+  on the account's usage limit, and an Antigravity (`agy`) reviewer takes when its failure record names the exhausted
+  account quota, its notice naming the limit and the reset the provider gave — waits for the
   operator to say the quota reset with a trusted `/orchestrator continue`, and holds every other tick with nothing
   run or consumed (see
   [state-machine/delivery-stages.md](../state-machine/delivery-stages.md#_handle_validating-label-workflowvalidating)).
