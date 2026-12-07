@@ -232,7 +232,7 @@ def _post_reviewer_feedback(
     """
     if context.pr_number is None:
         return None
-    words = _feedback_posts.posted(context.round_n, context.feedback)
+    words = _feedback_posts.posted(context.round_n, context.feedback, state=context.state)
     pr_number = int(context.pr_number)
     try:
         found = _feedback_posts.finds(

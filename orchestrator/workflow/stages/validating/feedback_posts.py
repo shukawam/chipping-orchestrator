@@ -77,7 +77,7 @@ from orchestrator.workflow.engine import (
     review_subjects as _review_subjects,
     verification_settlement_state as _evidence_state,
 )
-from orchestrator.workflow.stages.validating import review_verdicts as _verdicts
+from orchestrator.workflow.stages.validating import review_records as _review_records, review_verdicts as _verdicts
 
 # The receipt a post closes on above the orchestrator's marker: the digest of
 # the verdict it was posted for -- its round, recorded subject, and evidence
@@ -103,11 +103,20 @@ _POST_RE = re.compile(
 )
 
 
-def posted(round_n: int, feedback: str) -> str:
-    """The words the reviewer's `feedback` is posted in, for the review round `round_n` counted from 0."""
+def posted(
+    round_n: int, feedback: str, *, reviewer: str | None = None, state: PinnedState | None = None,
+) -> str:
+    """The words the reviewer's `feedback` is posted in, for the review round `round_n` counted from 0.
+
+    `reviewer` names the backend that ran the round. Not given, the one `state`
+    records as having run it is named, and with neither, the configured one.
+    """
     round_display = round_n + 1
+    if reviewer is None and state is not None:
+        reviewer = _review_records.reviewer_backend(state)
+    name = config.REVIEW_AGENT if reviewer is None else reviewer
     return (
-        f":eyes: {config.REVIEW_AGENT} review "
+        f":eyes: {name} review "
         f"(round {round_display}/{config.MAX_REVIEW_ROUNDS}) requested changes:\n\n"
         f"{feedback}"
     )

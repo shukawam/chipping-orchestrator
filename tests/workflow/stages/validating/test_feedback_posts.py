@@ -13,6 +13,8 @@ import hashlib
 import unittest
 from datetime import datetime
 
+from orchestrator import config
+from orchestrator.github.pinned_state import PinnedState
 from orchestrator.workflow.engine import comments as _comments
 from orchestrator.workflow.stages.validating import feedback_posts as _feedback_posts
 from tests.support.fakes import FakeComment, FakeUser
@@ -108,3 +110,19 @@ class ShownPostTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewerNameTest(unittest.TestCase):
+    def test_post_names_given_reviewer(self) -> None:
+        words = _feedback_posts.posted(0, "Fix typo", reviewer="agy")
+        self.assertTrue(words.startswith(":eyes: agy review (round 1/"))
+        self.assertIsNotNone(_feedback_posts._HEAD_RE.match(words))
+
+    def test_post_defaults_to_configured(self) -> None:
+        words = _feedback_posts.posted(0, "Fix typo")
+        self.assertTrue(words.startswith(f":eyes: {config.REVIEW_AGENT} review"))
+
+    def test_post_names_reviewer_recorded_in_state(self) -> None:
+        state = PinnedState(state_data={"review_agent": "agy --model gemini-4-neon-high"})
+        words = _feedback_posts.posted(0, "Fix typo", state=state)
+        self.assertTrue(words.startswith(":eyes: agy review (round 1/"))

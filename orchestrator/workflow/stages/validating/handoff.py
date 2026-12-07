@@ -71,7 +71,6 @@ from functools import partial
 
 from github.Issue import Issue
 
-from orchestrator import config
 from orchestrator.git.verification import (
     models as _verify_models,
     probes as _probes,
@@ -91,6 +90,7 @@ from orchestrator.workflow.stages.validating import (
     approved_evidence as _approved_evidence,
     models as _models,
     review_comment as _review_comment,
+    review_records as _review_records,
     review_verdicts as _verdicts,
     squash_writes as _squash_writes,
     state as _state,
@@ -389,7 +389,7 @@ def _post_approval_comment(
             gh,
             int(reviewer_run.pr_number),
             state,
-            f":white_check_mark: {config.REVIEW_AGENT} review approved.",
+            f":white_check_mark: {_review_records.reviewer_backend(state)} review approved.",
         )
     except Exception:
         log.exception(

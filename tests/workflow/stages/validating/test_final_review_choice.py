@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import unittest
 from contextlib import ExitStack
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from orchestrator import config
 from orchestrator.github.pinned_state import PinnedState
@@ -14,6 +15,7 @@ from orchestrator.github.pull_request_reports import ReportLocation
 from orchestrator.workflow.engine.review_subjects import ReviewReport, ReviewSubject
 from orchestrator.workflow.stages.validating import (
     final_review,
+    handoff as _handoff,
     review_comment as _review_comment,
     review_records as _review_records,
     review_writes as _review_writes,
@@ -170,3 +172,23 @@ class PrimaryRecordLaunchTest(unittest.TestCase, _Roles, review_support.FreshRev
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApprovalCommentTest(unittest.TestCase):
+    def test_approval_names_recorded_reviewer(self) -> None:
+        body = self._body_for({REVIEW_AGENT: FINAL_SPEC})
+        self.assertTrue(body.startswith(":white_check_mark: agy review approved."))
+
+    def test_approval_names_codex_when_recorded(self) -> None:
+        body = self._body_for({REVIEW_AGENT: CODEX})
+        self.assertTrue(body.startswith(":white_check_mark: codex review approved."))
+
+    def _body_for(self, recorded: dict) -> str:
+        posted: list[str] = []
+        with patch.object(
+            _handoff._comments, "_post_pr_comment", side_effect=lambda *args: posted.append(args[3]),
+        ):
+            _handoff._post_approval_comment(
+                MagicMock(), MagicMock(), PinnedState(state_data=recorded), SimpleNamespace(pr_number=PR),
+            )
+        return posted[0]
